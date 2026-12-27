@@ -17,5 +17,5 @@ Publishing is a git push. A container gets built, the server notices, and the
 new version is live in a couple of minutes. I don't log in to anything.
 
 There is no database, no login, no analytics and no newsletter. Fonts are
-hosted here and nothing loads from anywhere else. The page that
-runs the breaker box is the only one that needs JavaScript.
+hosted here and nothing loads from anywhere else. Only the things
+you can play need JavaScript.

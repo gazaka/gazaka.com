@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import { Picture } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
@@ -10,7 +11,7 @@ export async function getStaticPaths() {
 }
 
 const { item } = Astro.props;
-const { name, tagline, kind, status, date, stack, links, toy } = item.data;
+const { name, tagline, kind, status, date, stack, links, toy, play } = item.data;
 const { Content } = await render(item);
 
 // `toy: BreakerBox` in the frontmatter runs src/components/toys/BreakerBox.astro.
@@ -28,6 +29,14 @@ if (toy && !Toy) throw new Error(`Workshop item "${item.id}" asks for a toy call
         <h1>{name}</h1>
         <p class="tagline">{tagline}</p>
       </header>
+      {play && (
+        <section class="game" aria-label={`Play ${name}`}>
+          {/* Small screens get the poster and go full screen: a game in a frame would fight the page for every touch. */}
+          <iframe src={play.src} title={`${name}, the game`} loading="lazy" allow="fullscreen; autoplay"></iframe>
+          <div class="poster"><Picture src={play.poster} alt={play.alt} formats={['avif']} fallbackFormat="webp" widths={[400, 800, 1280]} sizes="92vw" /></div>
+          <a class="button" href={play.src}>Play it full screen</a>
+        </section>
+      )}
       {Toy && <section class="toy" aria-label={`Play ${name}`}><Toy /></section>}
       <div class="about">
         <div class="prose"><Content /></div>
@@ -52,7 +61,13 @@ if (toy && !Toy) throw new Error(`Workshop item "${item.id}" asks for a toy call
   .links { list-style: none; margin-top: var(--s-2); }
   .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
+  .game { display: grid; gap: var(--s-3); justify-items: start; }
+  .game iframe { display: none; width: 100%; height: min(80vh, 52rem); border: 0; background: #000; }
+  .poster { width: 100%; }
   @media (min-width: 62rem) {
+    .game { grid-column: 1 / -1; }
+    .game iframe { display: block; }
+    .poster { display: none; }
     .bench { grid-template-columns: repeat(12, 1fr); column-gap: var(--s-3); row-gap: var(--s-4); }
     header { grid-column: 1 / span 6; }
     .about { grid-column: 7 / -1; }

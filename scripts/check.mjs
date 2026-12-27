@@ -82,7 +82,9 @@ function fileFor(pathname) {
 }
 
 const pages = new Map();
-for (const file of files.filter((f) => f.endsWith('.html'))) {
+// Games in play/ are finished files with their own rules, not pages of this site.
+const isGame = (f) => relative(dist, f).startsWith('play/');
+for (const file of files.filter((f) => f.endsWith('.html') && !isGame(f))) {
   const html = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   const markup = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?<\/\2>/gi, '$1</$2>');
   const tags = parseTags(markup);

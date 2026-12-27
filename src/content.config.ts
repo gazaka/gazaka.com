@@ -45,7 +45,7 @@ const projects = defineCollection({
 
 const workshop = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/workshop' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     name: z.string(),
     tagline: z.string(),
     kind: z.enum(['toy', 'prototype', 'experiment', 'tool']),
@@ -55,6 +55,10 @@ const workshop = defineCollection({
     links: z.array(link).default([]),
     /** Name of a component in src/components/toys/ to run on the page. */
     toy: z.string().optional(),
+    /** A complete game in one HTML file, kept in public/play/. */
+    play: z.object({ src: z.string().regex(/^\/play\/[\w-]+\.html$/), poster: image(), alt: z.string() }).optional(),
+    /** Keeps it at the front of the bench. */
+    pinned: z.boolean().default(false),
     hidden: z.boolean().default(false),
   }),
 });

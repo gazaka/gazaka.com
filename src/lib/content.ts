@@ -12,7 +12,7 @@ export const getPosts = async () =>
 
 export const getWorkshop = async () =>
   (await getCollection('workshop', ({ data }) => !data.hidden)).sort(
-    (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+    (a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.date.valueOf() - a.data.date.valueOf()
   );
 
 export const formatDate = (d: Date, month: 'short' | 'long' = 'short') =>

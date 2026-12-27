@@ -97,7 +97,23 @@ hidden: false
 What it is and why it exists.
 ```
 
-### Make it playable
+### Add a game that is one HTML file
+
+Put it in `public/play/my-game.html` and a screenshot in `src/assets/workshop/`,
+then add this to its markdown:
+
+```yaml
+play:
+  src: /play/my-game.html
+  poster: ../../assets/workshop/my-game.png
+  alt: What the screenshot shows.
+pinned: true               # optional, keeps it at the front
+```
+
+It has to be self-contained: files in `/play/` cannot load anything else.
+Anything there can be downloaded by anyone, and stays in this repo's history.
+
+### Make a small toy
 
 1. Create `src/components/toys/MyToy.astro` with the markup and styles.
 2. Put the script beside it in `my-toy.js` and load it as a separate file:
