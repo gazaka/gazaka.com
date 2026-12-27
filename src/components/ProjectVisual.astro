@@ -1,0 +1,104 @@
+---
+/**
+ * A project's picture. In order of preference: its first image, its drawn
+ * diagram, or its name set large. Fills the width of whatever contains it.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { Picture } from 'astro:assets';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  sizes: string;
+  /** Set on the one image that is above the fold. */
+  eager?: boolean;
+}
+const { project, sizes, eager = false } = Astro.props;
+const { name, accent, images, diagram } = project.data;
+const cover = images[0];
+
+const playbook = [
+  ['# illustrative, not the real one', 'c'],
+  ['- name: Rebuild from blank', ''],
+  ['  hosts: homelab', ''],
+  ['  become: true', ''],
+  ['  roles:', ''],
+  ['    - base', 'r'],
+  ['    - containers', 'r'],
+  ['    - services', 'r'],
+  ['    - restore', 'r'],
+];
+---
+
+<div class="visual" style={`--p:${accent}`}>
+  {
+    cover ? (
+      <Picture
+        src={cover.src}
+        alt={cover.alt}
+        formats={['avif']} fallbackFormat="webp"
+        widths={[400, 640, 960, 1280, 1600]}
+        sizes={sizes}
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : 'auto'}
+        decoding={eager ? 'sync' : 'async'}
+      />
+    ) : diagram === 'media-flow' ? (
+      <svg viewBox="0 20 800 500" role="img" aria-label="Drawing: a request goes in, gets fetched and filed on a shelf, then plays on any of three screens in the house.">
+        <g class="line">
+          <path d="M50 120h170v84h-116l-28 30v-30h-26z" />
+          <path class="thread" d="M220 162h74c40 0 40 88 80 88h20" />
+          <path d="M394 170v200M534 170v200M394 236h140M394 303h140M394 370h140M394 170h140" />
+          <path class="thread" d="M534 250h40c40 0 24-134 60-134M574 250h72M574 250c36 0 24 142 82 142" />
+          <path d="M634 66h130v82h-130zM676 164h46M699 148v16" />
+          <path d="M646 208h100v72h-100z" />
+          <path d="M656 340h50v96h-50z" />
+        </g>
+        <g class="solid">
+          <path d="M408 184h14v52h-14zM427 192h10v44h-10zM442 180h18v56h-18zM408 256h20v47h-20zM433 250h12v53h-12zM470 262h14v41h-14zM408 326h10v44h-10zM423 318h16v52h-16z" />
+        </g>
+        <path class="hot" d="M489 250h18v53h-18z" />
+        <g class="word">
+          <text x="50" y="298">Ask</text>
+          <text x="394" y="428">File</text>
+          <text x="634" y="480">Play</text>
+        </g>
+      </svg>
+    ) : diagram === 'playbook' ? (
+      <svg viewBox="0 0 800 500" role="img" aria-label="Drawing: a short illustrative Ansible playbook that rebuilds a machine from blank by applying four roles in order: base, containers, services, restore.">
+        <path class="margin" d="M84 0v500" />
+        {playbook.map(([line, kind], i) => (
+          <>
+            <text class:list={['code', kind]} x="112" y={76 + i * 47} xml:space="preserve">{line}</text>
+            {kind === 'r' && <path class="tick" d={`M42 ${66 + i * 47}l9 9 17-19`} />}
+          </>
+        ))}
+      </svg>
+    ) : (
+      <div class="name" aria-hidden="true"><span>{name}</span></div>
+    )
+  }
+</div>
+
+<style>
+  .visual { width: 100%; container-type: inline-size; }
+  .visual :global(picture) { display: block; }
+  .visual :global(img) { width: 100%; height: auto; }
+
+  svg { width: 100%; height: auto; background: var(--bg-raise); }
+  .line path { fill: none; stroke: var(--ink-dim); stroke-width: 2; stroke-linejoin: round; }
+  .line .thread { stroke: var(--p); stroke-width: 3; }
+  .solid { fill: var(--line-strong); }
+  .hot { fill: var(--p); }
+  .word { font-family: var(--serif); font-size: 46px; fill: var(--ink); }
+  .margin { stroke: var(--p); stroke-width: 1.5; opacity: 0.6; }
+  .code { font-family: var(--mono); font-size: 29px; fill: var(--ink); white-space: pre; }
+  .code.c { fill: var(--ink-faint); }
+  .code.r { fill: var(--p); }
+  .tick { fill: none; stroke: var(--p); stroke-width: 3; }
+
+  .name {
+    aspect-ratio: 8 / 5; display: flex; align-items: flex-end; padding: 6cqi;
+    background: var(--bg-raise); overflow: hidden;
+  }
+  .name span { font-family: var(--serif); font-size: 15cqi; line-height: 0.95; color: var(--p); overflow-wrap: anywhere; }
+</style>

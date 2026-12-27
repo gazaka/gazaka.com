@@ -1,0 +1,46 @@
+---
+/**
+ * Breaks Differently. The script is a separate file (never inlined) so it
+ * works under a strict script-src 'self' policy.
+ */
+import script from './breaker-box.js?url&no-inline';
+---
+
+<div class="box" data-breaker-box data-waiting>
+  <p class="how" id="breaker-how">
+    Get every breaker on. Flipping one also flips its neighbours above, below, left and right.
+    Arrow keys move, space flips.
+  </p>
+  <div class="panel">
+    <div class="board" data-board role="group" aria-label="Breaker box" aria-describedby="breaker-how"></div>
+  </div>
+  <p class="say" data-say role="status"></p>
+  <div class="controls">
+    <button type="button" data-next>New fault</button>
+    <button type="button" data-hint>Give me a hint</button>
+  </div>
+  <noscript><p>This one needs JavaScript. The rest of the site doesn't.</p></noscript>
+</div>
+<script is:inline type="module" src={script}></script>
+
+<style is:global>
+  .box { --on: var(--accent); display: grid; gap: var(--s-3); max-width: 27rem; }
+  .box .how { color: var(--ink-dim); font-size: var(--t-small); }
+  .box .panel { aspect-ratio: 1; padding: clamp(0.8rem, 3vw, 1.4rem); background: #211e18; border: 1px solid var(--line-strong); }
+  .box .board { height: 100%; display: grid; gap: clamp(0.4rem, 1.6vw, 0.7rem); grid-template: repeat(var(--n, 3), 1fr) / repeat(var(--n, 3), 1fr); }
+  .box .board button { position: relative; min-width: 0; background: #0c0b09; border: 1px solid #6e675a; cursor: pointer; touch-action: manipulation; }
+  .box .board i { position: absolute; inset: 50% 22% 8%; background: #5b564b; border-top: 3px solid #8d8675; }
+  .box .board [aria-checked='true'] i { background: var(--on); border-color: #f3dcae; transform: translateY(-84%); }
+  .box .board [data-hint] { outline: 3px dashed var(--ink); outline-offset: 2px; }
+  .box .board :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .box[data-done] .panel { border-color: var(--on); }
+  .box .say { font-family: var(--serif); font-size: 1.5rem; line-height: 1.25; min-height: 2.5em; }
+  .box .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .box .controls button { min-height: 2.75rem; padding: 0.5rem 1.1rem; background: none; border: 1px solid var(--line-strong); color: var(--ink); font: inherit; font-size: var(--t-small); cursor: pointer; }
+  .box .controls button:hover:enabled { border-color: var(--on); color: var(--on); }
+  .box .controls button:disabled { color: var(--ink-faint); cursor: default; }
+  .box[data-waiting] :is(.panel, .controls) { visibility: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .box .board i { transition: transform 0.12s var(--ease), background-color 0.12s; }
+  }
+</style>

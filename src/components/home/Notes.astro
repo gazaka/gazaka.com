@@ -1,0 +1,44 @@
+---
+/** Latest posts, on ruled paper with a margin line. */
+import type { CollectionEntry } from 'astro:content';
+import { formatDate } from '../../lib/content';
+
+interface Props { posts: CollectionEntry<'blog'>[] }
+const { posts } = Astro.props;
+---
+
+<section class="wrap notes" id="writing" aria-labelledby="writing-h">
+  <h2 id="writing-h">From the notebook</h2>
+  <ul>
+    {posts.map((p) => (
+      <li>
+        <time class="mono" datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+        <div>
+          <h3><a href={`/blog/${p.id}`}>{p.data.title}</a></h3>
+          {p.data.summary && <p>{p.data.summary}</p>}
+        </div>
+      </li>
+    ))}
+  </ul>
+  <a class="link all" href="/blog">Open the notebook</a>
+</section>
+
+<style>
+  .notes { padding-block: var(--s-6) 0; }
+  ul { list-style: none; margin-top: var(--s-4); border-bottom: 1px solid var(--line); }
+  li { position: relative; display: grid; border-top: 1px solid var(--line); }
+  li time { padding-top: 1.4rem; }
+  li div { padding-block: 0.3rem 1.5rem; }
+  h3 { font-size: clamp(1.7rem, 3vw, 2.5rem); font-style: italic; }
+  h3 a::after { content: ''; position: absolute; inset: 0; }
+  li p { margin-top: 0.4rem; color: var(--ink-dim); }
+  .all { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 1rem; }
+
+  @media (min-width: 48rem) {
+    /* Dates sit in the margin, like a notebook. */
+    li { grid-template-columns: 25% 1fr; }
+    li time { padding-top: 2.1rem; }
+    li div { padding: 1.4rem 0 1.7rem 1.5rem; border-left: 1px solid var(--accent-dim); }
+    .all { margin-left: calc(25% + 1.5rem); }
+  }
+</style>

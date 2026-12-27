@@ -1,0 +1,51 @@
+---
+/**
+ * One mounted plate: the picture, then a museum-style caption.
+ * `side` puts the caption beside the picture on wide screens.
+ */
+import type { CollectionEntry } from 'astro:content';
+import ProjectVisual from './ProjectVisual.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  sizes: string;
+  eager?: boolean;
+  side?: boolean;
+  as?: 'h2' | 'h3';
+}
+const { project, sizes, eager = false, side = false, as: Heading = 'h2' } = Astro.props;
+const { name, tagline, status, stack, accent, built } = project.data;
+---
+
+<article class:list={['plate', { side }]} style={`--p:${accent}`}>
+  <div class="mount"><ProjectVisual project={project} sizes={sizes} eager={eager} /></div>
+  <div class="caption">
+    <Heading class="title"><a href={`/projects/${project.id}`}>{name}</a></Heading>
+    <p class="what">{built ?? tagline}</p>
+    <div class="facts">
+      <span class="status" data-s={status}>{status}</span>
+      <ul class="stack" aria-label="Built with">{stack.map((s) => <li>{s}</li>)}</ul>
+    </div>
+  </div>
+</article>
+
+<style>
+  .plate { position: relative; display: grid; gap: var(--s-3); align-content: start; }
+  .mount { border: 1px solid var(--line-strong); transition: border-color 0.3s var(--ease); }
+  .caption { border-top: 3px solid var(--p); padding-top: var(--s-2); }
+  .title { font-size: clamp(2.1rem, 3.6vw, 3.1rem); }
+  .title a::after { content: ''; position: absolute; inset: 0; }
+  .title a:focus-visible { outline: none; }
+  .plate:has(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 8px; }
+  .plate:hover .mount { border-color: var(--p); }
+  .plate:hover .title a { color: var(--p); }
+  .what { margin-top: 0.7rem; max-width: 46ch; color: var(--ink-dim); text-wrap: pretty; }
+  .facts { margin-top: var(--s-2); display: grid; gap: 0.35rem; }
+
+  @media (min-width: 62rem) {
+    .side { grid-template-columns: repeat(12, 1fr); column-gap: var(--s-3); }
+    .side .mount { grid-column: 1 / span 8; }
+    .side .caption { grid-column: 9 / -1; align-self: end; }
+    .side .title { font-size: clamp(3rem, 5vw, 4.6rem); }
+  }
+</style>

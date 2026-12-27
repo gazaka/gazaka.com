@@ -2,35 +2,42 @@
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+
+const routes = [
+  ['/', 'The front door'],
+  ['/projects', 'Projects'],
+  ['/workshop', 'The workshop'],
+  ['/cv', 'The CV'],
+  ['/blog', 'The notebook'],
+];
 ---
 
-<Base title="404 — gazaka.com">
+<Base title="Page not found | gazaka.com" description="This one broke. I probably haven't fixed it yet.">
   <Nav />
-  <main class="wrap">
-    <p class="kicker"><em>404</em> Not found</p>
-    <h1>This one broke.<br /><em>I probably haven't fixed it yet.</em></h1>
-    <p class="prose">
-      Whatever was meant to be here either never existed or wandered off.
-      <a href="/">Back to the front door →</a>
-    </p>
+  <main id="main" class="wrap">
+    <h1>This one <span>broke.</span> <em>I probably haven't fixed it yet.</em></h1>
+    <div class="out">
+      <p>404. Whatever was meant to be here has moved, or never existed. These still work:</p>
+      <ul>
+        {routes.map(([href, label]) => <li><a href={href}>{label}</a></li>)}
+      </ul>
+    </div>
   </main>
   <Footer />
 </Base>
 
 <style>
-  main {
-    min-height: 55vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 1.75rem;
-  }
-
-  h1 {
-    font-size: clamp(2.6rem, 7vw, 5rem);
-  }
-
-  h1 em {
-    color: var(--accent);
+  main { padding-top: var(--s-5); display: grid; gap: var(--s-4); }
+  h1 { font-size: clamp(4rem, 15vw, 12.5rem); line-height: 0.88; letter-spacing: -0.03em; }
+  /* The word has come off its nail. */
+  h1 span { display: inline-block; transform: rotate(5deg); transform-origin: 0 80%; }
+  h1 em { display: block; margin-top: 0.7em; font-size: clamp(1.9rem, 4.6vw, 3.8rem); line-height: 1.05; letter-spacing: -0.01em; color: var(--accent); }
+  .out p { max-width: 40ch; color: var(--ink-dim); }
+  ul { list-style: none; margin-top: 1rem; border-bottom: 1px solid var(--line); }
+  li a { display: flex; align-items: center; min-height: 3.25rem; border-top: 1px solid var(--line); font-family: var(--serif); font-size: 1.5rem; }
+  @media (min-width: 60rem) {
+    main { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; }
+    h1 { grid-column: 1 / -1; }
+    .out { grid-column: 7 / -1; }
   }
 </style>

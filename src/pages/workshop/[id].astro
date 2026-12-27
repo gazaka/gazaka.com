@@ -1,0 +1,64 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import { getWorkshop, formatDate } from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await getWorkshop()).map((item) => ({ params: { id: item.id }, props: { item } }));
+}
+
+const { item } = Astro.props;
+const { name, tagline, kind, status, date, stack, links, toy } = item.data;
+const { Content } = await render(item);
+
+// `toy: BreakerBox` in the frontmatter runs src/components/toys/BreakerBox.astro.
+const toys = import.meta.glob<{ default: any }>('../../components/toys/*.astro', { eager: true });
+const Toy = toy && toys[`../../components/toys/${toy}.astro`]?.default;
+if (toy && !Toy) throw new Error(`Workshop item "${item.id}" asks for a toy called "${toy}", but src/components/toys/${toy}.astro does not exist.`);
+---
+
+<Base title={`${name} · Workshop · Gareth Southern`} description={tagline}>
+  <Nav current="workshop" />
+  <main id="main" class="wrap">
+    <a class="back" href="/workshop">Back to the workshop</a>
+    <div class:list={['bench', { playable: Toy }]}>
+      <header>
+        <h1>{name}</h1>
+        <p class="tagline">{tagline}</p>
+      </header>
+      {Toy && <section class="toy" aria-label={`Play ${name}`}><Toy /></section>}
+      <div class="about">
+        <div class="prose"><Content /></div>
+        <div class="facts">
+          <span class="status" data-s={status}>{status}</span>
+          <span class="mono">{kind}, <time datetime={date.toISOString()}>{formatDate(date)}</time></span>
+          {stack.length > 0 && <ul class="stack" aria-label="Built with">{stack.map((s) => <li>{s}</li>)}</ul>}
+        </div>
+        {links.length > 0 && <ul class="links">{links.map((l) => <li><a class="link" href={l.url}>{l.label}</a></li>)}</ul>}
+      </div>
+    </div>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .back { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: var(--s-3); color: var(--ink-dim); font-size: var(--t-small); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.3em; }
+  .bench { margin-top: var(--s-3); display: grid; gap: var(--s-5); }
+  h1 { font-size: clamp(2.8rem, 7vw, 5.5rem); }
+  .tagline { margin-top: var(--s-2); max-width: 30ch; font-family: var(--serif); font-size: clamp(1.45rem, 2.6vw, 2.1rem); line-height: 1.25; color: var(--ink-dim); text-wrap: balance; }
+  .facts { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--line-strong); display: grid; gap: 0.4rem; justify-items: start; }
+  .links { list-style: none; margin-top: var(--s-2); }
+  .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+  @media (min-width: 62rem) {
+    .bench { grid-template-columns: repeat(12, 1fr); column-gap: var(--s-3); row-gap: var(--s-4); }
+    header { grid-column: 1 / span 6; }
+    .about { grid-column: 7 / -1; }
+    .playable header { grid-column: 1 / span 6; }
+    .playable .about { grid-column: 1 / span 5; }
+    .playable .toy { grid-column: 8 / -1; grid-row: 1 / span 2; }
+    .playable { grid-template-rows: auto 1fr; }
+  }
+</style>

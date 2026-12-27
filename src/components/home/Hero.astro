@@ -1,0 +1,104 @@
+---
+/**
+ * First screen: the wordmark, who this is, and two details from real project
+ * screenshots. The full pictures hang in Works, just below.
+ *
+ * To swap a detail: import another screenshot and say which part of it to
+ * show. `crop` is x, y, width, height in the source image's own pixels.
+ */
+import { Picture } from 'astro:assets';
+import crab from '../../assets/projects/echoes-tideclaw.png';
+import tardis from '../../assets/projects/tardisxi-home.png';
+
+const details = [
+  {
+    href: '/projects/echoes', src: crab, crop: [0, 0, 700, 850],
+    alt: 'A pixel-art crab with a rainbow shell on a wet beach, from the Timekeeper Echoes bestiary.',
+    caption: 'Timekeeper Echoes, a finished page', sizes: '(min-width: 60rem) 380px, 55vw',
+  },
+  {
+    href: '/projects/tardisxi', src: tardis, crop: [886, 134, 660, 660],
+    alt: 'The circular in-game clock from the TardisXI website, with its moon phase and weekday.',
+    caption: 'TardisXI, the clock', sizes: '(min-width: 60rem) 680px, 95vw',
+  },
+].map((d) => {
+  const [x, y, w, h] = d.crop;
+  const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
+  return {
+    ...d,
+    frame: `aspect-ratio:${w}/${h}`,
+    place: `width:${pct(d.src.width / w)};left:${pct(-x / w)};top:${pct(-y / h)}`,
+  };
+});
+---
+
+<section class="wrap hero" aria-labelledby="wordmark">
+  <h1 id="wordmark"><span>Gaz. <em>aka.</em></span> <span>Gazaka.</span></h1>
+
+  <div class="who">
+    <p class="name">Gareth Southern</p>
+    <p class="statement">
+      I work in IT service delivery in North West England.
+      Outside work I make games, run a game server, build apps and keep a homelab going.
+    </p>
+    <div class="routes">
+      <a class="button" href="#projects">See the work</a>
+      <a class="link" href="/cv">Read the CV</a>
+      <a class="link" href="/blog">Open the notebook</a>
+    </div>
+  </div>
+
+  {details.map((d, i) => (
+    <figure class={`detail d${i}`}>
+      <a href={d.href} style={d.frame}>
+        <Picture
+          src={d.src}
+          alt={d.alt}
+          formats={['avif', 'webp']}
+          widths={[320, 480, 700, 960, 1280].filter((w) => w <= d.src.width)}
+          sizes={d.sizes}
+          loading="eager"
+          fetchpriority={i === 0 ? 'high' : 'auto'}
+          style={d.place}
+        />
+      </a>
+      <figcaption class="mono">{d.caption}</figcaption>
+    </figure>
+  ))}
+</section>
+
+<style>
+  .hero {
+    --inner: calc(min(82rem, 100vw) - 2 * var(--gutter));
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(0.75rem, 2vw, 1.5rem);
+    padding-top: clamp(0.5rem, 2vw, 1.25rem);
+  }
+  h1 { grid-column: 1 / -1; font-size: calc(var(--inner) / 2.94); line-height: 0.84; letter-spacing: -0.03em; margin-left: -0.03em; white-space: nowrap; }
+  h1 span { display: block; }
+  h1 em { color: var(--accent); }
+
+  .who { grid-column: 1 / -1; margin-top: 1.75rem; }
+  .name { font-family: var(--serif); font-size: var(--t-h3); line-height: 1.1; }
+  .statement { margin-top: 0.6rem; max-width: 40ch; font-size: var(--t-lede); line-height: 1.5; color: var(--ink-dim); text-wrap: pretty; }
+  .routes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; margin-top: 1.25rem; }
+  .routes .button { margin-right: 0.25rem; }
+  .routes .link { display: inline-flex; align-items: center; min-height: 2.9rem; }
+
+  .detail { margin-top: 1.75rem; }
+  .detail a { position: relative; display: block; overflow: hidden; border: 1px solid var(--line-strong); }
+  .detail a:hover { outline: 1px solid var(--accent); outline-offset: 5px; }
+  .detail :global(img) { position: absolute; max-width: none; height: auto; }
+  .detail figcaption { margin-top: 0.6rem; }
+  .d0 { grid-column: 1 / 8; }
+  .d1 { grid-column: 8 / -1; margin-top: 4.5rem; }
+
+  @media (min-width: 60rem) {
+    h1 { font-size: calc(var(--inner) / 5.62); line-height: 0.92; }
+    h1 span { display: inline; }
+    .who { grid-column: 1 / 6; grid-row: 2; margin-top: clamp(2rem, 5vh, 3.5rem); }
+    .routes { margin-top: 2rem; }
+    .detail { margin-top: clamp(2rem, 5vh, 3.5rem); }
+    .d0 { grid-column: 9 / -1; grid-row: 2; }
+    .d1 { grid-column: 6 / 9; grid-row: 2; align-self: end; margin-top: 0; }
+  }
+</style>

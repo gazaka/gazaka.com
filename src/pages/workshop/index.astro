@@ -1,0 +1,73 @@
+---
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import { getWorkshop, formatDate } from '../../lib/content';
+
+const items = await getWorkshop();
+---
+
+<Base
+  title="Workshop · Gareth Southern"
+  description="Small experiments, toys and prototypes. Things too small, too odd or too unfinished to be projects."
+>
+  <Nav current="workshop" />
+  <main id="main" class="wrap">
+    <header>
+      <h1>The workshop</h1>
+      <p class="prose">
+        Things too small, too odd or too unfinished to be <a href="/projects">projects</a>.
+        Pick something up. You can't break anything that isn't already broken.
+      </p>
+    </header>
+    <ul class="board">
+      {items.map((item) => (
+        <li>
+          <article class="tag">
+            <p class="kind">{item.data.kind}, {item.data.status}</p>
+            <h2><a href={`/workshop/${item.id}`}>{item.data.name}</a></h2>
+            <p class="line">{item.data.tagline}</p>
+            <p class="date"><time datetime={item.data.date.toISOString()}>{formatDate(item.data.date)}</time></p>
+          </article>
+        </li>
+      ))}
+    </ul>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  header { padding-block: var(--s-5); display: grid; gap: var(--s-3); }
+  header p { max-width: 44ch; font-size: var(--t-lede); }
+
+  /* Pegboard: a grid of drilled holes, with paper tags hung from it. */
+  .board {
+    list-style: none; display: grid; gap: var(--s-5) var(--s-4); padding: var(--s-5) clamp(1rem, 5vw, 4.5rem) var(--s-5);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raise) radial-gradient(circle, #2e2a22 0 3px, transparent 3.5px) center top / 32px 32px;
+  }
+  .tag {
+    position: relative; min-height: 17rem; display: flex; flex-direction: column;
+    padding: 4rem clamp(1.25rem, 3vw, 2rem) 1.4rem; background: #e9e1cf; color: #1a1712;
+    clip-path: polygon(2.6rem 0, calc(100% - 2.6rem) 0, 100% 2.6rem, 100% 100%, 0 100%, 0 2.6rem);
+    transform-origin: 50% 1.6rem; rotate: -1.6deg;
+  }
+  li:nth-child(even) .tag { rotate: 1.2deg; }
+  li:nth-child(3n) .tag { rotate: -0.6deg; }
+  .tag::before { content: ''; position: absolute; top: 1.1rem; left: 50%; width: 1.1rem; height: 1.1rem; margin-left: -0.55rem; border-radius: 50%; background: var(--bg-raise); box-shadow: 0 0 0 4px #b98f45; }
+  .tag h2 { font-size: clamp(2.2rem, 4vw, 3.2rem); margin-top: 0.5rem; }
+  .tag h2 a::after { content: ''; position: absolute; inset: 0; }
+  .tag h2 a:hover { color: #6f4d10; }
+  .tag h2 a:focus-visible { outline: none; }
+  .tag:has(a:focus-visible) { box-shadow: inset 0 0 0 4px #1a1712; }
+  .line { margin-top: 0.8rem; font-size: 1.05rem; color: #3d382e; text-wrap: pretty; }
+  .kind, .date { font-family: var(--mono); font-size: var(--t-mono); color: #5a5344; }
+  .date { margin-top: auto; padding-top: 1.5rem; }
+
+  @media (min-width: 48rem) { .board { grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); } li:nth-child(even) { margin-top: 3rem; } }
+  @media (min-width: 62rem) { header { grid-template-columns: 7fr 5fr; align-items: end; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .tag { transition: rotate 0.35s var(--ease); }
+    .tag:hover, li:nth-child(n) .tag:hover { rotate: 0deg; }
+  }
+</style>

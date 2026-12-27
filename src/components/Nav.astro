@@ -1,55 +1,98 @@
 ---
 interface Props {
-  current?: 'home' | 'writing' | 'cv';
+  current?: 'home' | 'projects' | 'workshop' | 'cv' | 'notebook';
 }
-const { current = 'home' } = Astro.props;
+const { current } = Astro.props;
+
+const links = [
+  { id: 'projects', label: 'Projects', href: '/projects' },
+  { id: 'workshop', label: 'Workshop', href: '/workshop' },
+  { id: 'notebook', label: 'Notebook', href: '/blog' },
+  { id: 'cv', label: 'CV', href: '/cv' },
+];
 ---
 
-<nav class="wrap">
-  <a href="/" class="mark" aria-label="gazaka.com home">
+<nav class="wrap no-print" aria-label="Main">
+  <a href="/" class="mark" aria-current={current === 'home' ? 'page' : undefined}>
     gazaka<span>.com</span>
   </a>
-  <div class="links">
-    <a href="/#projects" class:list={[{ dim: current !== 'home' }]}>Projects</a>
-    <a href="/cv" class:list={[{ dim: current !== 'cv' }]}>CV</a>
-    <a href="/blog" class:list={[{ dim: current !== 'Blog' }]}>Blog</a>
-  </div>
+  <ul>
+    {
+      links.map((l) => (
+        <li>
+          <a href={l.href} aria-current={current === l.id ? 'page' : undefined}>
+            {l.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 </nav>
 
 <style>
   nav {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    align-items: baseline;
-    padding-block: 1.75rem;
-    position: relative;
-    z-index: 10;
+    align-items: center;
+    column-gap: 2rem;
+    padding-block: 1rem;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 
   .mark {
     font-family: var(--mono);
-    font-size: 0.85rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
+    font-size: 0.9375rem;
   }
 
   .mark span {
     color: var(--ink-faint);
   }
 
-  .links {
+  ul {
+    list-style: none;
     display: flex;
-    gap: 2rem;
+    gap: clamp(1rem, 3vw, 2.25rem);
   }
 
-  .links a {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  .links a.dim {
+  ul a {
+    justify-content: center;
+    font-size: var(--t-small);
     color: var(--ink-dim);
+    text-decoration: underline 1px transparent;
+    text-underline-offset: 0.5em;
+  }
+
+  li:last-child a {
+    justify-content: flex-end;
+  }
+
+  ul a:hover {
+    color: var(--accent);
+  }
+
+  ul a[aria-current] {
+    color: var(--ink);
+    text-decoration-color: var(--accent);
+  }
+
+  /* Small screens: the links get their own row. No menu button, no script. */
+  @media (max-width: 34rem) {
+    nav {
+      padding-block: 0.5rem;
+    }
+
+    ul {
+      width: 100%;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-top: 1px solid var(--line);
+    }
   }
 </style>

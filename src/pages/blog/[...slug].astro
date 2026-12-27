@@ -1,43 +1,94 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import { site } from '../../data/site';
+import { formatDate, getPosts } from '../../lib/content';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog', ({ data }) => !data.draft);
-  return posts.map((post) => ({
+  const posts = await getPosts(); // newest first
+  return posts.map((post, i) => ({
     params: { slug: post.id },
-    props: { post },
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
   }));
 }
 
-const { post } = Astro.props;
+const { post, newer, older } = Astro.props;
+const { title, date, updated, summary, tags } = post.data;
 const { Content } = await render(post);
 
-const fmt = (d: Date) =>
-  d.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 220));
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const url = new URL(`/blog/${post.id}`, Astro.site).href;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: title,
+  description: summary,
+  datePublished: iso(date),
+  dateModified: iso(updated ?? date),
+  keywords: tags.length ? tags.join(', ') : undefined,
+  inLanguage: 'en-GB',
+  url,
+  mainEntityOfPage: url,
+  author: { '@type': 'Person', name: site.name, url: 'https://gazaka.com' },
+};
 ---
 
-<Base title={`${post.data.title} — ${site.handle}`} description={post.data.summary}>
-  <Nav current="writing" />
+<Base title={`${title} — ${site.handle}`} description={summary} type="article" published={date} jsonLd={jsonLd}>
+  <Nav current="notebook" />
 
-  <main class="wrap">
+  <main id="main" class="wrap">
     <article>
       <header>
-        <p class="kicker">
-          <em>∗</em>
-          <time datetime={post.data.date.toISOString()}>{fmt(post.data.date)}</time>
-        </p>
-        <h1>{post.data.title}</h1>
-        {post.data.summary && <p class="summary">{post.data.summary}</p>}
+        <h1>{title}</h1>
+        {summary && <p class="summary">{summary}</p>}
       </header>
-      <div class="prose post-body">
+
+      <div class="meta">
+        <p><time datetime={iso(date)}>{formatDate(date, 'long')}</time></p>
+        {updated && <p>Updated <time datetime={iso(updated)}>{formatDate(updated, 'long')}</time></p>}
+        <p>{minutes} min read</p>
+        {
+          tags.length > 0 && (
+            <ul class="stack" aria-label="Tags">
+              {tags.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+
+      <div class="prose body">
         <Content />
       </div>
-      <p class="back"><a href="/blog">← All posts</a></p>
     </article>
+
+    <nav class="more no-print" aria-label="More from the notebook">
+      <a class="all" href="/blog">All brain dumps</a>
+      <div class="pair">
+        {
+          older && (
+            <a href={`/blog/${older.id}`} rel="prev">
+              <span>Older</span>
+              {older.data.title}
+            </a>
+          )
+        }
+        {
+          newer && (
+            <a href={`/blog/${newer.id}`} rel="next">
+              <span>Newer</span>
+              {newer.data.title}
+            </a>
+          )
+        }
+      </div>
+    </nav>
   </main>
 
   <Footer />
@@ -45,100 +96,260 @@ const fmt = (d: Date) =>
 
 <style>
   article {
-    max-width: 44rem;
-    margin-inline: auto;
-    padding-block: clamp(4rem, 10vh, 7rem) 2rem;
+    display: grid;
+    gap: var(--s-3) 1.5rem;
+    padding-block: clamp(2.5rem, 6vw, 5rem) var(--s-5);
   }
 
-  header h1 {
-    font-size: clamp(2.4rem, 6vw, 4rem);
-    margin-block: 1.25rem 1rem;
+  h1 {
+    font-size: clamp(2.75rem, 6.5vw, 5.25rem);
+    overflow-wrap: break-word;
   }
 
   .summary {
+    margin-top: var(--s-2);
+    max-width: 36ch;
     font-family: var(--serif);
     font-style: italic;
-    font-size: 1.25rem;
+    font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+    line-height: 1.3;
     color: var(--ink-dim);
-    margin-bottom: 1rem;
   }
 
-  .post-body {
-    margin-top: 3rem;
-    font-size: 1.05rem;
-  }
-
-  .post-body :global(h2) {
-    font-size: 1.8rem;
-    color: var(--ink);
-    margin-block: 2.2em 0.7em;
-  }
-
-  .post-body :global(h3) {
-    font-size: 1.35rem;
-    color: var(--ink);
-    margin-block: 2em 0.6em;
-  }
-
-  .post-body :global(ul),
-  .post-body :global(ol) {
-    padding-left: 1.4rem;
-    margin-block: 1.4em;
-  }
-
-  .post-body :global(li + li) {
-    margin-top: 0.5em;
-  }
-
-  .post-body :global(blockquote) {
-    border-left: 2px solid var(--accent-dim);
-    padding-left: 1.4rem;
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 1.15em;
-    color: var(--ink);
-    margin-block: 1.8em;
-  }
-
-  .post-body :global(code) {
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    align-content: start;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line-strong);
     font-family: var(--mono);
-    font-size: 0.85em;
-    background: var(--bg-raise);
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    padding: 0.15em 0.4em;
+    font-size: var(--t-mono);
+    color: var(--ink-faint);
   }
 
-  .post-body :global(pre) {
-    background: var(--bg-raise);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 1.25rem;
+  .body {
+    min-width: 0;
+    max-width: 38rem;
+    font-size: 1.125rem;
+    line-height: 1.7;
+    color: #d6d0c3;
+    overflow-wrap: break-word;
+  }
+
+  /* Markdown output. One flow rule, then the exceptions. */
+  .body :global(> * + *) {
+    margin-top: 1.3em;
+  }
+
+  .body :global(h2) {
+    font-size: clamp(1.9rem, 3vw, 2.35rem);
+    color: var(--ink);
+    margin-top: 1.7em;
+  }
+
+  .body :global(h3) {
+    font-size: 1.6rem;
+    color: var(--ink);
+    margin-top: 1.7em;
+  }
+
+  .body :global(h4) {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-top: 2em;
+  }
+
+  .body :global(:is(h2, h3, h4) + *) {
+    margin-top: 0.7em;
+  }
+
+  .body :global(:is(ul, ol)) {
+    padding-left: 1.4em;
+  }
+
+  .body :global(li + li),
+  .body :global(li > :is(ul, ol)) {
+    margin-top: 0.45em;
+  }
+
+  .body :global(li::marker) {
+    color: var(--accent);
+  }
+
+  .body :global(blockquote) {
+    padding-left: 1.4rem;
+    border-left: 1px solid var(--accent);
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .body :global(hr) {
+    width: 6rem;
+    border: 0;
+    border-top: 1px solid var(--accent);
+    margin-block: 2.75em;
+  }
+
+  .body :global(hr + *) {
+    margin-top: 0;
+  }
+
+  .body :global(figcaption) {
+    margin-top: 0.7rem;
+    font-size: var(--t-small);
+    line-height: 1.5;
+    color: var(--ink-faint);
+  }
+
+  .body :global(table) {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
     overflow-x: auto;
-    margin-block: 1.8em;
+    border-collapse: collapse;
+    font-size: 1rem;
+    line-height: 1.5;
   }
 
-  .post-body :global(pre code) {
-    background: none;
-    border: none;
-    padding: 0;
+  .body :global(:is(th, td)) {
+    padding: 0.6rem 1.5rem 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: normal;
   }
 
-  .post-body :global(hr) {
-    border: none;
-    border-top: 1px solid var(--line);
-    margin-block: 2.5em;
+  .body :global(th) {
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom-color: var(--line-strong);
   }
 
-  .back {
-    margin-top: 4rem;
-  }
-
-  .back a {
+  .body :global(code) {
     font-family: var(--mono);
-    font-size: 0.78rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
+    font-size: 0.88em;
+    color: var(--ink);
+    background: var(--bg-raise);
+    padding: 0.12em 0.35em;
+  }
+
+  /* Shiki's css-variables theme, set in astro.config.mjs. All reach AA on --bg-raise. */
+  .body :global(pre) {
+    --astro-code-background: var(--bg-raise);
+    --astro-code-foreground: #e4dfd4;
+    --astro-code-token-comment: #989183;
+    --astro-code-token-keyword: #d0aa64;
+    --astro-code-token-function: #a9c3d6;
+    --astro-code-token-string: #a8bf94;
+    --astro-code-token-string-expression: #a8bf94;
+    --astro-code-token-constant: #dc9d7e;
+    --astro-code-token-parameter: #e4dfd4;
+    --astro-code-token-punctuation: #b9b2a3;
+    --astro-code-token-link: #a9c3d6;
+    padding: 1.2rem 1.4rem;
+    border-left: 1px solid var(--accent);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    tab-size: 2;
+  }
+
+  .body :global(pre code) {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .more {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 0.5rem;
+  }
+
+  .all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: underline;
+    text-decoration-color: var(--accent-dim);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+
+  .pair {
+    display: grid;
+    gap: 1.25rem 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .pair a {
+    font-family: var(--serif);
+    font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+    line-height: 1.2;
+  }
+
+  .pair span {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-family: var(--sans);
+    font-size: var(--t-small);
+    color: var(--ink-faint);
+  }
+
+  @media (min-width: 60rem) {
+    article,
+    .more {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+      column-gap: 1.5rem;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      margin-bottom: var(--s-3);
+    }
+
+    .meta {
+      display: block;
+      align-self: start;
+      margin-top: 0.5rem;
+    }
+
+    .meta > * + * {
+      margin-top: 0.3rem;
+    }
+
+    .all {
+      justify-self: start;
+    }
+
+    .pair {
+      grid-template-columns: 1fr 1fr;
+      margin-top: 0.6rem;
+    }
+  }
+
+  @media print {
+    .body {
+      color: #111;
+      font-size: 11pt;
+      max-width: none;
+    }
+
+    .body :global(pre) {
+      --astro-code-foreground: #111;
+      --astro-code-token-comment: #555;
+      --astro-code-token-keyword: #6b4e16;
+      --astro-code-token-function: #234a66;
+      --astro-code-token-string: #35551c;
+      --astro-code-token-string-expression: #35551c;
+      --astro-code-token-constant: #8a3d17;
+      --astro-code-token-parameter: #111;
+      --astro-code-token-punctuation: #444;
+      white-space: pre-wrap;
+    }
   }
 </style>

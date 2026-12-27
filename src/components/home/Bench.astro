@@ -1,0 +1,59 @@
+---
+/** Workshop teaser: parts labels left lying on the bench. */
+import type { CollectionEntry } from 'astro:content';
+
+interface Props { entries: CollectionEntry<'workshop'>[] }
+const { entries } = Astro.props;
+---
+
+<section class="wrap bench" id="workshop" aria-labelledby="workshop-h">
+  <div class="intro">
+    <h2 id="workshop-h">Loose on the bench</h2>
+    <p>Small experiments that don't need a website of their own. If it says playable, have a go.</p>
+    <a class="link" href="/workshop">Go to the workshop</a>
+  </div>
+  <ul>
+    {entries.map((e) => (
+      <li>
+        <a href={`/workshop/${e.id}`}>
+          <span class="kind">{e.data.kind}, {e.data.status}</span>
+          <h3>{e.data.name}</h3>
+          <span class="tag">{e.data.tagline}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .bench { padding-top: var(--s-6); display: grid; gap: var(--s-4); }
+  .intro p { margin-top: 1rem; color: var(--ink-dim); max-width: 38ch; }
+  .intro .link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.5rem; }
+  ul { list-style: none; display: grid; gap: 1.25rem; }
+  li a {
+    position: relative; display: block; height: 100%; padding: 1.25rem 1.5rem 1.4rem 3.5rem;
+    background: var(--ink); color: var(--bg); transform: rotate(var(--tilt));
+    clip-path: polygon(1.6rem 0, 100% 0, 100% 100%, 1.6rem 100%, 0 calc(100% - 1.6rem), 0 1.6rem);
+    transition: transform 0.35s var(--ease);
+  }
+  /* The punched hole. */
+  li a::before { content: ''; position: absolute; left: 1.2rem; top: calc(50% - 0.55rem); width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--bg); }
+  li a:hover { transform: none; color: var(--bg); }
+  li a:focus-visible { outline-color: var(--bg); outline-offset: -6px; }
+  li:nth-child(3n + 1) { --tilt: -1.6deg; }
+  li:nth-child(3n + 2) { --tilt: 1.2deg; }
+  li:nth-child(3n) { --tilt: -0.7deg; }
+  .kind { font-family: var(--mono); font-size: var(--t-mono); color: #5b5447; }
+  h3 { margin-top: 0.4rem; font-size: 2rem; }
+  .tag { display: block; margin-top: 0.4rem; font-size: var(--t-small); line-height: 1.45; color: #3a352b; }
+
+  @media (min-width: 60rem) {
+    .bench { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; }
+    .intro { grid-column: 1 / 5; }
+    ul { grid-column: 6 / -1; gap: 1.5rem; }
+    li { width: 72%; }
+    li:nth-child(2n) { justify-self: end; }
+    li:nth-child(3n) { margin-left: 9%; }
+  }
+  @media (prefers-reduced-motion: reduce) { li a { transition: none; } }
+</style>

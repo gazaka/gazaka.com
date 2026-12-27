@@ -1,0 +1,142 @@
+---
+import { render } from 'astro:content';
+import { getImage, Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import ProjectVisual from '../../components/ProjectVisual.astro';
+import { getProjects } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project, i) => ({
+    params: { id: project.id },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }));
+}
+
+const { project, next } = Astro.props;
+const { name, tagline, status, stack, accent, built, solved, learned, links, images, diagram } = project.data;
+const { Content } = await render(project);
+
+const [cover, ...rest] = images;
+const share = cover && (await getImage({ src: cover.src, width: 1200, height: 630, fit: 'cover', position: 'top', format: 'jpg' }));
+const coverNote = cover?.caption ?? (diagram === 'playbook' ? 'Illustrative. The real ones stay private.' : diagram && 'Drawn, not screenshotted. A picture of the idea, not a map of the network.');
+const notes = [
+  ['What I built', built],
+  ['What was hard', solved],
+  ['What stuck', learned],
+].filter(([, text]) => text);
+---
+
+<Base
+  title={`${name} · Gareth Southern`}
+  description={built ?? tagline}
+  image={share?.src}
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    name,
+    description: built ?? tagline,
+    url: new URL(`/projects/${project.id}`, Astro.site).href,
+    author: { '@type': 'Person', name: 'Gareth Southern', url: 'https://gazaka.com' },
+  }}
+>
+  <Nav current="projects" />
+  <main id="main" class="wrap" style={`--p:${accent}`}>
+    <header>
+      <a class="back" href="/projects">All projects</a>
+      <h1>{name}</h1>
+      <p class="tagline">{tagline}</p>
+      <div class="facts">
+        <span class="status" data-s={status}>{status}</span>
+        <ul class="stack" aria-label="Built with">{stack.map((s) => <li>{s}</li>)}</ul>
+        {links[0] && <a class="button" href={links[0].url}>{links[0].label}</a>}
+      </div>
+    </header>
+
+    <figure class="cover">
+      <ProjectVisual project={project} sizes="(min-width: 82rem) 74rem, 92vw" eager />
+      {coverNote && <figcaption>{coverNote}</figcaption>}
+    </figure>
+
+    <div class="story">
+      {notes.length > 0 && (
+        <dl class="notes">
+          {notes.map(([label, text]) => (<div><dt>{label}</dt><dd>{text}</dd></div>))}
+        </dl>
+      )}
+      <div class="body">
+        <div class="prose"><Content /></div>
+        {links.length > 1 && (
+          <ul class="links">
+            {links.slice(1).map((l) => <li><a class="link" href={l.url}>{l.label}</a></li>)}
+          </ul>
+        )}
+      </div>
+    </div>
+
+    {rest.length > 0 && (
+      <section class="gallery" aria-label={`More pictures of ${name}`}>
+        {rest.map((image) => (
+          <figure class:list={{ tall: image.src.height > image.src.width }}>
+            <Picture src={image.src} alt={image.alt} formats={['avif']} fallbackFormat="webp" widths={[400, 640, 960, 1280]} sizes="(min-width: 62rem) 48vw, 92vw" />
+            {image.caption && <figcaption>{image.caption}</figcaption>}
+          </figure>
+        ))}
+      </section>
+    )}
+
+    {next.id !== project.id && (
+      <nav class="next" aria-label="Next project" style={`--p:${next.data.accent}`}>
+        <a href={`/projects/${next.id}`}><span>Next</span> {next.data.name}</a>
+      </nav>
+    )}
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  header { padding-block: var(--s-3) var(--s-4); }
+  .back { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink-dim); font-size: var(--t-small); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.3em; }
+  .back:hover { color: var(--p); }
+  h1 { margin-top: var(--s-2); }
+  .tagline { margin-top: var(--s-2); max-width: 34ch; font-family: var(--serif); font-size: clamp(1.45rem, 2.6vw, 2.1rem); line-height: 1.25; color: var(--ink-dim); text-wrap: balance; }
+  .facts { margin-top: var(--s-4); display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem var(--s-4); }
+  .facts .button { margin-left: auto; background: var(--p); }
+  .facts .button:hover { background: var(--ink); }
+
+  .cover { border-top: 3px solid var(--p); }
+  .cover :global(.visual) { border: 1px solid var(--line-strong); border-top: 0; }
+  figcaption { margin-top: 0.8rem; font-family: var(--serif); font-size: 1.15rem; line-height: 1.35; color: var(--ink-dim); max-width: 48ch; text-wrap: pretty; }
+
+  .story { margin-top: var(--s-6); display: grid; gap: var(--s-5); }
+  .notes { display: grid; align-content: start; }
+  .notes div { padding-block: var(--s-3); border-top: 1px solid var(--line-strong); }
+  .notes dt { font-size: var(--t-small); color: var(--p); }
+  .notes dd { margin-top: 0.45rem; font-family: var(--serif); font-size: clamp(1.35rem, 1.9vw, 1.6rem); line-height: 1.28; text-wrap: pretty; }
+  .body :global(.prose > p:first-child) { font-size: var(--t-lede); line-height: 1.6; color: var(--ink); }
+  .body :global(.prose h2) { font-size: var(--t-h3); color: var(--ink); margin-top: var(--s-4); margin-bottom: 0.6rem; }
+  .links { list-style: none; margin-top: var(--s-4); }
+  .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+  .gallery { margin-top: var(--s-6); display: grid; gap: var(--s-5); }
+  .gallery figure { min-width: 0; }
+  .gallery :global(img) { width: 100%; border: 1px solid var(--line-strong); }
+
+  .next { margin-top: var(--s-6); border-top: 3px solid var(--p); }
+  .next a { display: block; padding-block: var(--s-3); font-family: var(--serif); font-size: var(--t-h2); line-height: 1.05; }
+  .next span { color: var(--ink-faint); margin-right: 0.25em; }
+  .next a:hover { color: var(--p); }
+
+  @media (max-width: 40rem) { .facts .button { margin-left: 0; } .facts { flex-direction: column; align-items: flex-start; } }
+  @media (min-width: 62rem) {
+    .story { grid-template-columns: repeat(12, 1fr); column-gap: var(--s-3); }
+    .notes { grid-column: 1 / span 5; }
+    .body { grid-column: 7 / -1; }
+    .gallery { grid-template-columns: repeat(12, 1fr); column-gap: var(--s-3); align-items: start; }
+    .gallery figure { grid-column: 1 / span 7; }
+    .gallery figure:nth-child(even) { grid-column: 8 / -1; margin-top: 6rem; }
+    .gallery .tall:nth-child(even) { grid-column: 9 / -1; }
+  }
+</style>
