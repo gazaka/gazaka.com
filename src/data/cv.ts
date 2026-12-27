@@ -130,7 +130,7 @@ export const skills = [
 export const quals = [
   'NVQ Level 3 — Infrastructure Technician (2019)',
   'CompTIA A+ (via apprenticeship, since lapsed)',
-  'Microsoft Mobile Management (via apprenticeship)',
+  'Microsoft Mobile Management (via apprenticeship, since lapsed)',
   'Certificate in Retail Banking — Level 3',
   'Certificate in Financial Services — Level 3',
   'Full UK driving licence',
