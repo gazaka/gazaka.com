@@ -135,7 +135,8 @@ file is served as written, so use plain JavaScript.
 ## Edit everything else
 
 - Homepage: `src/pages/index.astro` and `src/components/home/`
-- CV: `src/data/cv.ts`, with the PDF at `public/Gareth-Southern-CV.pdf`
+- CV: `src/data/cv.ts`, and `docs/cv.html`, which prints to
+  `public/Gareth-Southern-CV.pdf`
 - Name, email, social links: `src/data/site.ts`
 - Colours, type and spacing: `src/styles/global.css`
 
